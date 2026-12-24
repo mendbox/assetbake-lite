@@ -5,7 +5,7 @@ import textwrap
 
 from bpy.types import Panel
 
-from . import feedback
+from . import feedback, upsell
 from . import const, ops
 
 ICONS = {"INFO": "INFO", "WARNING": "ERROR", "ERROR": "CANCEL"}
@@ -179,7 +179,12 @@ class ASSETBAKELITE_PT_full(Panel):
 
     def draw(self, context):
         wrapped(self.layout, context, const.FULL_FEATURES, "INFO")
-        self.layout.operator("wm.url_open", text="Get the full version", icon="URL").url = const.FULL_URL
+        upsell.draw_locked(self.layout, "Locked", "LOCKED",
+                           ("Quad-Dominant Mode", "Up to 50,000 Triangles", "2k and 4k Textures",
+                            "Roughness, Metallic, Emission", "Engine Export Presets"))
+        upsell.draw_full(self.layout)
 
 
 classes = (ASSETBAKELITE_PT_panel, ASSETBAKELITE_PT_result, ASSETBAKELITE_PT_full)
+classes = upsell.classes + classes
+

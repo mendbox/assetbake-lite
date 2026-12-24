@@ -10,7 +10,7 @@ import uuid
 import bpy
 import numpy as np
 from bpy.app.handlers import persistent
-from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 from bpy.types import Operator, PropertyGroup
 from bpy_extras.io_utils import ExportHelper
 from mathutils import Vector
@@ -114,6 +114,18 @@ def triangle_count(objects):
 # ---------------------------------------------------------------------------------------------- Quad-dominant
 
 _unavailable = dict(text=None)
+BUILTIN = "builtin"              # pipeline/quads.py BUILTIN: Blender's own quad remesher, no compiled module
+
+
+def engine():
+    """What the worker makes the quads with: the folder of the compiled remesher inside the extension when this
+    build has one for this system; BUILTIN (Blender's own quad remesher, pipeline/qflow.py: every system, nothing
+    compiled) in a build that carries no vendor folder at all (SUPERHIVE=1 ./build.sh); None when the build has
+    compiled remeshers but none for this system (the mode is then off, as before)."""
+    folder = vendor.find_module_path()[0]
+    if folder is None and not os.path.isdir(os.path.join(const.HERE, "vendor")):
+        return BUILTIN
+    return folder
 
 
 def quad_unavailable(refresh=False):
@@ -121,8 +133,16 @@ def quad_unavailable(refresh=False):
     once and kept (the panel asks on every redraw, and the lookup reads the environment and the disk); a click on
     Make and registration look it up again."""
     if refresh or _unavailable["text"] is None:
-        _unavailable["text"] = vendor.unavailable_text()
+        _unavailable["text"] = "" if engine() else vendor.unavailable_text()
     return _unavailable["text"]
+
+
+def builtin_engine(refresh=False):
+    """True in the build that makes its quads with Blender's own quad remesher. Looked up once and kept, like
+    quad_unavailable(): the panel asks on every redraw."""
+    if refresh or _unavailable.get("builtin") is None:
+        _unavailable["builtin"] = engine() == BUILTIN
+    return _unavailable["builtin"]
 
 
 def quad_outlook(tris, budget, scope):
@@ -330,6 +350,12 @@ def quad_expectation(thin, budget):
         return (1.0 - share) / ((1.0 - share) + 1.5 * share)
     most = min(1.0, const.QUAD_THIN_GAIN * thin + const.QUAD_THIN_BASE)
     lo = int(5 * math.floor(100 * quads(most) / 5 + 1e-9))
+    if builtin_engine():
+        # Blender's own quad remesher keeps less of a thin-limbed model as quads than the compiled one the range
+        # was measured with, and not the same share on every run (measured 2026-12-03 at 10,000 faces: knight
+        # 42-43 % where the range began at 45; wolf 70-75 % in 13 of 15 kept runs and 53-54 % in two, where it
+        # began at 60)
+        lo = max(5, lo - const.QUAD_BUILTIN_SLACK)
     hi = int(5 * math.ceil(100 * quads(thin) / 5 - 1e-9))
     text = "Expect about %d-%d %% quads" % (lo, max(hi, lo + 5))
     if thin > const.QUAD_THIN_RISK:
@@ -794,7 +820,7 @@ class ASSETBAKELITE_OT_make(Operator):
                 p.report = json.dumps(dict(ok=False, error=text))
                 self.report({"ERROR"}, text)
                 return {"CANCELLED"}
-            binding = vendor.find_module_path()[0]
+            binding = engine()
         root = _common_root(objs) if len(objs) > 1 else None
         active = context.view_layer.objects.active
         lead = active if active in objs else objs[0]

@@ -28,6 +28,9 @@ TMP_ENV = "AI_ASSET_TMP"            # environment variable: folder for job folde
 
 BUDGETS = (1000, 2000, 5000)
 TEXTURE_SIZES = (1024,)
+# rough guidance shown in the budget list
+BUDGET_HINTS = {1000: "  ·  small background item", 2000: "  ·  mobile, background", 5000: "  ·  mobile object",
+                10000: "  ·  PC / console prop", 20000: "  ·  detailed prop", 50000: "  ·  hero object"}
 WARN_TRIS = 5000000
 REFUSE_TRIS = 8000000
 
@@ -44,10 +47,11 @@ QUAD_THIN_BASE = 0.12               # GAIN x that share + BASE (17 corpus models
 QUAD_THIN_FALLBACK = 0.45           # pre-check share above this: "will likely fall back to Game"
 QUAD_THIN_RISK = 0.27               # above this the fallback is mentioned next to the expected quad share
 QUAD_HIDDEN_MIN = 0.2               # a mostly-thin selection with this much shut-in surface is read again without it (the worker's MIN_HIDDEN)
+QUAD_BUILTIN_SLACK = 10             # points the lower end of the estimate is moved down in the build on Blender's own quad remesher
 
 # Lite limits (also enforced in the worker, pipeline/run.py)
 LITE_MAX_BUDGET = 5000
 LITE_TEXTURE_SIZE = 1024
 LITE_MAPS = ("basecolor", "ao")      # plus the normal map, which is always baked
-FULL_URL = "https://mendboxstudio.com/addons/assetbake"    # set in tools/build_lite.py
-FULL_FEATURES = "Full version adds: Quad-dominant mode, budgets up to 50,000 triangles, 2k and 4k textures, roughness, metallic, emission and alpha maps, one asset per part, DirectX normal maps."
+FULL_URL = "https://superhivemarket.com/products/assetbake"    # set in tools/build_lite.py
+FULL_FEATURES = "Full version adds: Quad-dominant mode, budgets up to 50,000 triangles, 2k and 4k textures, roughness, metallic, emission and alpha maps, one asset per part, DirectX normal maps, export presets for Unity, Unreal, Godot and web."

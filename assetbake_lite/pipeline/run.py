@@ -77,8 +77,18 @@ def make_asset(src, name, options, progress):
     # surface behind glass must stay: with alpha in the source nothing counts as hidden
     drop_hidden = bool(options.get("remove_hidden", True)) and not has["alpha"]
     extra = dict(binding=options.get("binding")) if mode == "QUADS" else {}
+    builtin = mode == "QUADS" and options.get("binding") == "builtin"
+    if builtin:
+        # the build without a compiled remesher: Blender's own quad remesher, run in one more background Blender
+        # with a time limit (qflow.py); its files go with the job folder
+        from . import qflow
+        qflow.WORK_DIR = options.get("work_dir")
     asset, low, low_stats = builder(src, int(options["budget"]), name, src_bvh=src_bvh, drop_hidden=drop_hidden,
                                     progress=progress.text, **extra)
+    if builtin and not low_stats["quad"]["used"] and "(TimedOut: " in low_stats["quad"]["reason"]:
+        # the remesher was ended after its time limit: the reason in plain words, without the name of the error
+        told = low_stats["quad"]["reason"].split("(TimedOut: ", 1)[1].rstrip(")")
+        low_stats["quad"]["reason"] = "%s (it can run without end on mechanical shapes and on models of many pieces)" % told
     # Quad-dominant: `asset` keeps its quads and gets the UVs; the shape is measured and the maps are baked on
     # its fixed triangulation (tris.py), which is also what the GLB export writes. Game: asset and low are one.
     quads_kept = low is None

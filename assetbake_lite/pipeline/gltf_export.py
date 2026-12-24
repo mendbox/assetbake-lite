@@ -52,7 +52,7 @@ def _write_png(image, path):
         with open(path, "wb") as fh:
             fh.write(image.packed_file.data)
     else:
-        image.save(filepath=path)
+        image.save(filepath=path, save_copy=True)
 
 
 def fixed_split(ob):
